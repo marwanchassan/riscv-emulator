@@ -1,3 +1,8 @@
+to run:
+g++ -std=c++17 -Wall -o test main.cpp device.cpp cpu.cpp
+./test
+
+
 from a video: a computer has at least one CPU, a CPU (fetch, decode, execute) a continuous stream of instructions called a program. program instructions are then expressed in machine language, each machine language instruction is binary value. to simplify these machine language programs, we use a set of mnemonics called an assembly language
 
 RV32I (32-bit general purpose) (I stands for integer, E stands for embedded)

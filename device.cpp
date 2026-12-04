@@ -1,0 +1,87 @@
+#include "device.hpp"
+
+#include <cstdint>
+#include <vector>
+#include <iostream>
+
+RAM::RAM(uint32_t size) : byte_array(size, 0) {}
+
+bool RAM::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
+    if (size_in_bytes > byte_array.size() || offset > byte_array.size() - size_in_bytes) {
+        return false;
+    }
+
+    value = 0;
+    for (int i = 0; i < size_in_bytes; i++) {
+        value = value | (static_cast<uint32_t>(byte_array[offset + i]) << (8 * i));
+    }
+
+    return true;
+}
+
+bool RAM::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
+    if (size_in_bytes > byte_array.size() || offset > byte_array.size() - size_in_bytes) {
+        return false;
+    }
+    for (int i = 0; i < size_in_bytes; i++) {
+        byte_array[offset + i] = (value >> (8 * i)) & 0xFF;
+    }
+    return true;
+}
+
+Flash::Flash(uint32_t size) : byte_array(size, 0) {}
+
+bool Flash::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
+    if (size_in_bytes > byte_array.size() || offset > byte_array.size() - size_in_bytes) {
+        return false;
+    }
+
+    value = 0;
+    for (int i = 0; i < size_in_bytes; i++) {
+        value = value | (static_cast<uint32_t>(byte_array[offset + i]) << (8 * i));
+    }
+
+    return true;
+}
+
+bool Flash::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
+    return false;
+}
+
+bool Flash::load(uint32_t offset, const uint8_t* data, uint32_t length) {
+    if (length > byte_array.size() || offset > byte_array.size() - length || data == NULL) {
+        return false;
+    }
+
+    for (uint32_t i = 0; i < length; i++) {
+        byte_array[offset + i] = data[i];
+    }
+
+    return true;
+}
+bool UART::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
+    value = 0;
+    return offset < 8;
+}
+
+bool UART::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
+    if (offset == 0) {
+        std::cout << static_cast<char>(value & 0xFF) << std::flush;
+        return true;
+    }
+
+    if (offset == 4) {
+        stop = true;
+        return true;
+    }
+
+    return false;
+}
+
+bool UART::stopped() const {
+    return stop;
+}
+
+void Bus::add(uint32_t start, uint32_t length, Device* device) {
+    Entry entry = {start, length, device};
+    en
