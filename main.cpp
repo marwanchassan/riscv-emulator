@@ -1,6 +1,7 @@
 #include <iostream>
 #include "device.hpp"
 #include "cpu.hpp"
+#include "elf.hpp"
 
 int main() {
 
@@ -150,6 +151,33 @@ int main() {
         std::cout << std::hex << cpu.get_reg(7) << std::endl;
         std::cout << std::hex << cpu.get_reg(8) << std::endl;
         std::cout << std::hex << cpu.get_pc() << std::endl;
+    }
+    
+        {
+        std::cout << "Firmware test" << std::endl;
+        Flash flash(0x10000);
+        RAM ram(0x10000);
+        UART uart;
+        Bus bus;
+        bus.add(0x08000000, 0x10000, &flash);
+        bus.add(0x20000000, 0x10000, &ram);
+        bus.add(0x40000000, 0x100, &uart);
+
+        uint32_t entry = 0;
+        if (!load_elf("firmware/hello.elf", flash, 0x08000000, entry)) {
+            return 1;
+        }
+
+        CPU cpu(&bus, entry);
+        long steps = 0;
+        while (!uart.stopped() && steps < 1000000) {
+            if (!cpu.step()) {
+                std::cout << "cpu stopped at pc " << std::hex << cpu.get_pc() << std::endl;
+                break;
+            }
+            steps++;
+        }
+        std::cout << "ran " << std::dec << steps << " instructions" << std::endl;
     }
 
     return 0;

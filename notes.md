@@ -2,6 +2,7 @@ to run:
 g++ -std=c++17 -Wall -o test main.cpp device.cpp cpu.cpp
 ./test
 
+riscv-none-elf-gcc -march=rv32i -mabi=ilp32 -nostdlib -ffreestanding -O1 -T link.ld -o hello.elf start.S main.c
 
 from a video: a computer has at least one CPU, a CPU (fetch, decode, execute) a continuous stream of instructions called a program. program instructions are then expressed in machine language, each machine language instruction is binary value. to simplify these machine language programs, we use a set of mnemonics called an assembly language
 

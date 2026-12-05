@@ -84,4 +84,23 @@ bool UART::stopped() const {
 
 void Bus::add(uint32_t start, uint32_t length, Device* device) {
     Entry entry = {start, length, device};
-    en
+    entries.push_back(entry);
+}
+
+bool Bus::read(uint32_t addr, uint8_t size_in_bytes, uint32_t &value) {
+    for (size_t i = 0; i < entries.size(); i++) {
+        if (addr >= entries[i].start && addr - entries[i].start < entries[i].length) {
+            return entries[i].device->read(addr - entries[i].start, size_in_bytes, value);
+        }
+    }
+    return false;
+}
+
+bool Bus::write(uint32_t addr, uint8_t size_in_bytes, uint32_t value) {
+    for (size_t i = 0; i < entries.size(); i++) {
+        if (addr >= entries[i].start && addr - entries[i].start < entries[i].length) {
+            return entries[i].device->write(addr - entries[i].start, size_in_bytes, value);
+        }
+    }
+    return false;
+}
