@@ -75,6 +75,17 @@ class UART : public Device {
         TcpServer *net = nullptr;
 };
 
+class Timer : public Device {
+    public:
+        bool read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) override;
+        bool write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) override;
+        void tick();
+        bool pending() const;
+    private:
+        uint32_t mtime = 0;
+        uint32_t mtimecmp = 0xFFFFFFFF;
+};
+
 class Bus {
     // the directory, finds which device owns an address and passes the request on
     public:

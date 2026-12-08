@@ -18,6 +18,8 @@ const uint32_t RAM_BASE = 0x20000000;
 const uint32_t RAM_SIZE = 0x10000;
 const uint32_t UART_BASE = 0x40000000;
 const uint32_t UART_SIZE = 0x100;
+const uint32_t TIMER_BASE = 0x40001000;
+const uint32_t TIMER_SIZE = 0x100;
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -35,10 +37,12 @@ int main(int argc, char *argv[]) {
     Flash flash(FLASH_SIZE);
     RAM ram(RAM_SIZE);
     UART uart;
+    Timer timer;
     Bus bus;
     bus.add(FLASH_BASE, FLASH_SIZE, &flash);
     bus.add(RAM_BASE, RAM_SIZE, &ram);
     bus.add(UART_BASE, UART_SIZE, &uart);
+    bus.add(TIMER_BASE, TIMER_SIZE, &timer);
 
     // load the firmware into flash
     uint32_t entry = 0;
@@ -64,6 +68,9 @@ int main(int argc, char *argv[]) {
     bool ok = true;
     auto start = std::chrono::steady_clock::now();
     while (!uart.stopped()) {
+        // the timer counts one tick per instruction and tells the cpu if it is pending
+        timer.tick();
+        cpu.set_timer_irq(timer.pending());
         if (!cpu.step()) {
             ok = false;
             break;

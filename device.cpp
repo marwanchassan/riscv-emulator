@@ -104,6 +104,49 @@ void UART::set_network(TcpServer *n) {
     net = n;
 }
 
+// reads mtime at offset 0 or mtimecmp at offset 4, 4 byte accesses only
+bool Timer::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
+    if (size_in_bytes != 4) {
+        return false;
+    }
+    if (offset == 0) {
+        value = mtime;
+        return true;
+    }
+    if (offset == 4) {
+        value = mtimecmp;
+        return true;
+    }
+    return false;
+}
+
+// writes mtime at offset 0 or mtimecmp at offset 4
+bool Timer::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
+    if (size_in_bytes != 4) {
+        return false;
+    }
+    if (offset == 0) {
+        mtime = value;
+        return true;
+    }
+    if (offset == 4) {
+        mtimecmp = value;
+        return true;
+    }
+    return false;
+}
+
+// called once per instruction, the timer counts instructions
+void Timer::tick() {
+    mtime++;
+}
+
+// true when the compare value has been reached
+bool Timer::pending() const {
+    return mtime >= mtimecmp;
+}
+
+
 void Bus::add(uint32_t start, uint32_t length, Device* device) {
     Entry entry = {start, length, device};
     entries.push_back(entry);

@@ -1,29 +1,34 @@
 #pragma once
-
 #include "device.hpp"
-
 #include <cstdint>
 
+// the cpu: 32 registers, a pc, and a few csrs for the timer interrupt
 class CPU {
-    // the 32 registers, the pc, and a way to reach memory (the bus)
-    public:
-        // all registers start at 0, pc starts at start_pc
-        CPU(Bus* bus, uint32_t start_pc);
+public:
+    CPU(Bus* bus, uint32_t start_pc);
 
-        // fetch one instruction and run it, false if something went wrong
-        bool step();
+    // runs one instruction, false if something went wrong (bad opcode or bad address)
+    bool step();
 
-        // read a register (x0 always gives 0)
-        uint32_t get_reg(uint32_t index) const;
+    uint32_t get_reg(uint32_t index) const;
+    void set_reg(uint32_t index, uint32_t value);
+    uint32_t get_pc() const;
 
-        // write a register (a write to x0 gets thrown away)
-        void set_reg(uint32_t index, uint32_t value);
+    // main tells the cpu every instruction if the timer is pending
+    void set_timer_irq(bool pending);
 
-        // where the pc is right now
-        uint32_t get_pc() const;
+private:
+    bool read_csr(uint32_t number, uint32_t &value);
+    bool write_csr(uint32_t number, uint32_t value);
 
-    private:
-        uint32_t regs[32];
-        uint32_t pc;
-        Bus* bus;
+    uint32_t regs[32];
+    uint32_t pc;
+    Bus* bus;
+
+    uint32_t mstatus = 0;
+    uint32_t mie = 0;
+    uint32_t mtvec = 0;
+    uint32_t mepc = 0;
+    uint32_t mcause = 0;
+    bool timer_irq = false;
 };
