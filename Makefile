@@ -11,5 +11,8 @@ emulator: main.cpp $(COMMON)
 tests: tests.cpp $(COMMON)
 	$(CXX) $(CXXFLAGS) -o tests tests.cpp $(COMMON)
 
+fuzz: fuzz.cpp $(COMMON)
+	$(CXX) -std=c++17 -Wall -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -o fuzz fuzz.cpp $(COMMON)
+
 clean:
 	rm -f emulator tests

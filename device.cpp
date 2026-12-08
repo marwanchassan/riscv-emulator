@@ -8,6 +8,10 @@
 RAM::RAM(uint32_t size) : byte_array(size, 0) {}
 
 bool RAM::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
+    if (size_in_bytes != 1 && size_in_bytes != 2 && size_in_bytes != 4) {
+        return false;
+    }
+
     if (size_in_bytes > byte_array.size() || offset > byte_array.size() - size_in_bytes) {
         return false;
     }
@@ -21,6 +25,10 @@ bool RAM::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
 }
 
 bool RAM::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
+    if (size_in_bytes != 1 && size_in_bytes != 2 && size_in_bytes != 4) {
+        return false;
+    }
+
     if (size_in_bytes > byte_array.size() || offset > byte_array.size() - size_in_bytes) {
         return false;
     }
@@ -33,6 +41,10 @@ bool RAM::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
 Flash::Flash(uint32_t size) : byte_array(size, 0) {}
 
 bool Flash::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
+    if (size_in_bytes != 1 && size_in_bytes != 2 && size_in_bytes != 4) {
+        return false;
+    }
+
     if (size_in_bytes > byte_array.size() || offset > byte_array.size() - size_in_bytes) {
         return false;
     }
