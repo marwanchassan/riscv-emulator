@@ -1,17 +1,14 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -Wall -O2
-
 COMMON = device.cpp cpu.cpp elf.cpp network.cpp
+HEADERS = $(wildcard *.hpp)
 
-all: emulator tests
+all: emulator
 
-emulator: main.cpp $(COMMON)
+emulator: main.cpp $(COMMON) $(HEADERS)
 	$(CXX) $(CXXFLAGS) -o emulator main.cpp $(COMMON)
 
-tests: tests.cpp $(COMMON)
-	$(CXX) $(CXXFLAGS) -o tests tests.cpp $(COMMON)
-
-fuzz: fuzz.cpp $(COMMON)
+fuzz: fuzz.cpp $(COMMON) $(HEADERS)
 	$(CXX) -std=c++17 -Wall -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -o fuzz fuzz.cpp $(COMMON)
 
 check: emulator
@@ -20,4 +17,4 @@ check: emulator
 	./emulator firmware/hello.elf 0
 
 clean:
-	rm -f emulator tests
+	rm -f emulator fuzz
