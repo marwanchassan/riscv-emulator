@@ -1,4 +1,5 @@
 #include "device.hpp"
+#include "network.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -66,7 +67,12 @@ bool UART::read(uint32_t offset, uint8_t size_in_bytes, uint32_t &value) {
 
 bool UART::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
     if (offset == 0) {
-        std::cout << static_cast<char>(value & 0xFF) << std::flush;
+        char c = static_cast<char>(value & 0xFF);
+        if (net != nullptr && net->connected()) {
+            net->send_byte(c);
+        } else {
+            std::cout << c << std::flush;
+        }
         return true;
     }
 
@@ -80,6 +86,10 @@ bool UART::write(uint32_t offset, uint8_t size_in_bytes, uint32_t value) {
 
 bool UART::stopped() const {
     return stop;
+}
+
+void UART::set_network(TcpServer *n) {
+    net = n;
 }
 
 void Bus::add(uint32_t start, uint32_t length, Device* device) {

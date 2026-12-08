@@ -1,184 +1,85 @@
+// main.cpp
+// runs a riscv firmware elf file on the emulator and serves the uart over tcp
+
+#include <chrono>
+#include <cstdlib>
 #include <iostream>
-#include "device.hpp"
+#include <string>
+
 #include "cpu.hpp"
+#include "device.hpp"
 #include "elf.hpp"
+#include "network.hpp"
 
-int main() {
+// memory map, has to match firmware/link.ld
+const uint32_t FLASH_BASE = 0x08000000;
+const uint32_t FLASH_SIZE = 0x10000;
+const uint32_t RAM_BASE = 0x20000000;
+const uint32_t RAM_SIZE = 0x10000;
+const uint32_t UART_BASE = 0x40000000;
+const uint32_t UART_SIZE = 0x100;
 
-    {
-        std::cout << "RAM test" << std::endl;
-        RAM ram(64);
-        ram.write(0, 4, 0xAABBCCDD);
-        uint32_t v = 0;
-        for (int i = 0; i < 4; i++) {
-            ram.read(i, 1, v);
-            std::cout << std::hex << v << std::endl;
-        }
-        ram.read(0, 4, v);
-        std::cout << std::hex << v << std::endl;
-        bool ok = ram.read(100, 4, v);
-        std::cout << ok << std::endl;
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        std::cout << "usage: " << argv[0] << " firmware.elf [port]" << std::endl;
+        std::cout << "port 0 skips the socket and prints uart output to the terminal" << std::endl;
+        return 1;
+    }
+    std::string path = argv[1];
+    uint16_t port = 5555;
+    if (argc >= 3) {
+        port = static_cast<uint16_t>(std::atoi(argv[2]));
     }
 
-    {
-        std::cout << "Flash test" << std::endl;
-        Flash flash(64);
-        uint8_t data[4] = {0x78, 0x56, 0x34, 0x12};
-        flash.load(0, data, 4);
+    // build the machine
+    Flash flash(FLASH_SIZE);
+    RAM ram(RAM_SIZE);
+    UART uart;
+    Bus bus;
+    bus.add(FLASH_BASE, FLASH_SIZE, &flash);
+    bus.add(RAM_BASE, RAM_SIZE, &ram);
+    bus.add(UART_BASE, UART_SIZE, &uart);
 
-        uint32_t v = 0;
-        flash.read(0, 4, v);
-        std::cout << std::hex << v << std::endl;
-
-        bool ok = flash.write(0, 4, 0xFFFFFFFF);
-        std::cout << ok << std::endl;
-
-        flash.read(0, 4, v);
-        std::cout << std::hex << v << std::endl;
+    // load the firmware into flash
+    uint32_t entry = 0;
+    if (!load_elf(path, flash, FLASH_BASE, entry)) {
+        return 1;
     }
 
-    {
-        std::cout << "Bus test" << std::endl;
-        RAM ram(0x10000);
-        Flash flash(0x10000);
-        UART uart;
-        Bus bus;
-        bus.add(0x08000000, 0x10000, &flash);
-        bus.add(0x20000000, 0x10000, &ram);
-        bus.add(0x40000000, 0x100, &uart);
-
-        uint32_t v = 0;
-        bus.write(0x20000010, 4, 0x11223344);
-        bus.read(0x20000010, 4, v);
-        std::cout << std::hex << v << std::endl;
-
-        uint8_t data[4] = {0x78, 0x56, 0x34, 0x12};
-        flash.load(0, data, 4);
-        bus.read(0x08000000, 4, v);
-        std::cout << std::hex << v << std::endl;
-
-        bus.write(0x40000000, 1, 'H');
-        bus.write(0x40000000, 1, 'i');
-        bus.write(0x40000000, 1, '\n');
-
-        bool ok = bus.write(0x08000000, 4, 0x1);
-        std::cout << ok << std::endl;
-
-        ok = bus.read(0x10000000, 4, v);
-        std::cout << ok << std::endl;
-
-        bus.write(0x40000004, 4, 1);
-        std::cout << uart.stopped() << std::endl;
-    }
-    
-    {
-        std::cout << "CPU test" << std::endl;
-        Flash flash(0x10000);
-        Bus bus;
-        bus.add(0x08000000, 0x10000, &flash);
-
-        uint8_t prog[12] = {0x93, 0x00, 0x50, 0x00,
-                            0x13, 0x01, 0xF0, 0xFF,
-                            0x13, 0x00, 0x50, 0x00};
-        flash.load(0, prog, 12);
-
-        CPU cpu(&bus, 0x08000000);
-        cpu.step();
-        cpu.step();
-        cpu.step();
-        std::cout << std::hex << cpu.get_reg(1) << std::endl;
-        std::cout << std::hex << cpu.get_reg(2) << std::endl;
-        std::cout << std::hex << cpu.get_reg(0) << std::endl;
-        std::cout << std::hex << cpu.get_pc() << std::endl;
-    }
-
-    {
-        std::cout << "CPU test 2" << std::endl;
-        Flash flash(0x10000);
-        Bus bus;
-        bus.add(0x08000000, 0x10000, &flash);
-
-        uint8_t prog[28] = {0xB7, 0x50, 0x34, 0x12,
-                            0x13, 0x01, 0x70, 0x00,
-                            0x93, 0x01, 0x30, 0x00,
-                            0x33, 0x02, 0x31, 0x00,
-                            0xB3, 0x82, 0x21, 0x40,
-                            0x13, 0xD3, 0x12, 0x40,
-                            0x97, 0x03, 0x00, 0x00};
-        flash.load(0, prog, 28);
-
-        CPU cpu(&bus, 0x08000000);
-        for (int i = 0; i < 7; i++) {
-            cpu.step();
-        }
-        std::cout << std::hex << cpu.get_reg(1) << std::endl;
-        std::cout << std::hex << cpu.get_reg(4) << std::endl;
-        std::cout << std::hex << cpu.get_reg(5) << std::endl;
-        std::cout << std::hex << cpu.get_reg(6) << std::endl;
-        std::cout << std::hex << cpu.get_reg(7) << std::endl;
-        std::cout << std::hex << cpu.get_pc() << std::endl;
-    }
-
-    {
-        std::cout << "CPU test 3" << std::endl;
-        Flash flash(0x10000);
-        RAM ram(0x10000);
-        Bus bus;
-        bus.add(0x08000000, 0x10000, &flash);
-        bus.add(0x20000000, 0x10000, &ram);
-
-        uint8_t prog[40] = {0xB7, 0x00, 0x00, 0x20,
-                            0x13, 0x01, 0x50, 0x05,
-                            0x23, 0xA0, 0x20, 0x00,
-                            0x83, 0xA1, 0x00, 0x00,
-                            0x63, 0x04, 0x31, 0x00,
-                            0x13, 0x02, 0x10, 0x00,
-                            0x93, 0x02, 0x90, 0x00,
-                            0x6F, 0x03, 0x80, 0x00,
-                            0x93, 0x03, 0x10, 0x00,
-                            0x13, 0x04, 0x20, 0x00};
-        flash.load(0, prog, 40);
-
-        CPU cpu(&bus, 0x08000000);
-        for (int i = 0; i < 8; i++) {
-            cpu.step();
-        }
-        std::cout << std::hex << cpu.get_reg(1) << std::endl;
-        std::cout << std::hex << cpu.get_reg(3) << std::endl;
-        std::cout << std::hex << cpu.get_reg(4) << std::endl;
-        std::cout << std::hex << cpu.get_reg(5) << std::endl;
-        std::cout << std::hex << cpu.get_reg(6) << std::endl;
-        std::cout << std::hex << cpu.get_reg(7) << std::endl;
-        std::cout << std::hex << cpu.get_reg(8) << std::endl;
-        std::cout << std::hex << cpu.get_pc() << std::endl;
-    }
-    
-        {
-        std::cout << "Firmware test" << std::endl;
-        Flash flash(0x10000);
-        RAM ram(0x10000);
-        UART uart;
-        Bus bus;
-        bus.add(0x08000000, 0x10000, &flash);
-        bus.add(0x20000000, 0x10000, &ram);
-        bus.add(0x40000000, 0x100, &uart);
-
-        uint32_t entry = 0;
-        if (!load_elf("firmware/hello.elf", flash, 0x08000000, entry)) {
+    // open the serial port and wait for someone to connect
+    TcpServer net;
+    if (port != 0) {
+        if (!net.start(port)) {
+            std::cout << "could not open port " << port << std::endl;
             return 1;
         }
-
-        CPU cpu(&bus, entry);
-        long steps = 0;
-        while (!uart.stopped() && steps < 1000000) {
-            if (!cpu.step()) {
-                std::cout << "cpu stopped at pc " << std::hex << cpu.get_pc() << std::endl;
-                break;
-            }
-            steps++;
-        }
-        std::cout << "ran " << std::dec << steps << " instructions" << std::endl;
+        std::cout << "serial port waiting on port " << port << std::endl;
+        net.wait_for_client();
+        uart.set_network(&net);
     }
 
-    return 0;
+    // run until the firmware writes the stop register or the cpu hits something it cant do
+    CPU cpu(&bus, entry);
+    uint64_t steps = 0;
+    bool ok = true;
+    auto start = std::chrono::steady_clock::now();
+    while (!uart.stopped()) {
+        if (!cpu.step()) {
+            ok = false;
+            break;
+        }
+        steps++;
+    }
+    auto end = std::chrono::steady_clock::now();
+    double seconds = std::chrono::duration<double>(end - start).count();
+
+    // summary for the report
+    if (!ok) {
+        std::cout << "cpu stopped at pc " << std::hex << cpu.get_pc() << std::dec << std::endl;
+    }
+    std::cout << "instructions run: " << steps << std::endl;
+    std::cout << "time: " << seconds << " s" << std::endl;
+    std::cout << "speed: " << steps / seconds / 1e6 << " million instructions per second" << std::endl;
+    std::cout << "bytes sent over socket: " << net.bytes_sent() << std::endl;
+    return ok ? 0 : 1;
 }

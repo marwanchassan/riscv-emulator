@@ -53,6 +53,8 @@ class Flash : public Device {
         std::vector<uint8_t> byte_array;
 };
 
+class TcpServer;
+
 class UART : public Device {
     // the printing device, only has two registers
     public:
@@ -65,8 +67,12 @@ class UART : public Device {
         // true once the firmware wrote to the stop register
         bool stopped() const;
 
+        // give the uart a network connection to send its output over
+        void set_network(TcpServer *n);
+
     private:
         bool stop = false;
+        TcpServer *net = nullptr;
 };
 
 class Bus {

@@ -1,5 +1,5 @@
 to run:
-g++ -std=c++17 -Wall -o test main.cpp device.cpp cpu.cpp
+g++ -std=c++17 -Wall -o test main.cpp device.cpp cpu.cpp elf.cpp network.cpp
 ./test
 
 riscv-none-elf-gcc -march=rv32i -mabi=ilp32 -nostdlib -ffreestanding -O1 -T link.ld -o hello.elf start.S main.c

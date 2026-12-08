@@ -1,7 +1,8 @@
 #pragma once
 
-#include <cstdint>
 #include "device.hpp"
+
+#include <cstdint>
 
 class CPU {
     // the 32 registers, the pc, and a way to reach memory (the bus)
