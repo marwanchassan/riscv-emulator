@@ -1,3 +1,4 @@
+/* memory map for the emulator, has to match the constants in main.cpp */
 ENTRY(_start)
 
 MEMORY {
@@ -13,6 +14,7 @@ SECTIONS {
 
     .rodata : { *(.rodata*) } > FLASH
 
+    /* the emulator does not copy .data from flash to ram, so firmware can only use globals that start at zero */
     .data : { *(.data*) } > RAM
     .bss : { *(.bss*) *(COMMON) } > RAM
 

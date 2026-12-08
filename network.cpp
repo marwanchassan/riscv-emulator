@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+// sets everything to "nothing open yet"
 TcpServer::TcpServer() {
     listen_fd = -1;
     client_fd = -1;
@@ -22,6 +23,7 @@ TcpServer::~TcpServer() {
     }
 }
 
+// makes the listening socket on this port
 bool TcpServer::start(uint16_t port) {
     // if the client disconnects, send() should return an error instead of killing us
     signal(SIGPIPE, SIG_IGN);
@@ -46,6 +48,7 @@ bool TcpServer::start(uint16_t port) {
     return listen(listen_fd, 1) == 0;
 }
 
+// waits here until a client connects, then keeps that connection
 bool TcpServer::wait_for_client() {
     client_fd = accept(listen_fd, nullptr, nullptr);
     if (client_fd < 0) {
@@ -58,10 +61,12 @@ bool TcpServer::wait_for_client() {
     return true;
 }
 
+// true if a client is connected right now
 bool TcpServer::connected() const {
     return client_fd >= 0;
 }
 
+// sends one byte, if the send fails the client left so we close it
 void TcpServer::send_byte(uint8_t byte) {
     if (client_fd < 0) {
         return;
@@ -75,6 +80,7 @@ void TcpServer::send_byte(uint8_t byte) {
     sent++;
 }
 
+// total bytes sent, used for the report
 uint64_t TcpServer::bytes_sent() const {
     return sent;
 }

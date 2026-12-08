@@ -16,6 +16,7 @@ static uint32_t get32(const std::vector<uint8_t> &d, uint32_t off) {
            (static_cast<uint32_t>(d[off + 3]) << 24);
 }
 
+// checks the elf header, then copies each loadable segment into flash
 bool load_elf(const std::string &path, Flash &flash, uint32_t flash_base, uint32_t &entry) {
     // read the whole file into a buffer
     std::ifstream file(path, std::ios::binary);
